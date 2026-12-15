@@ -312,7 +312,7 @@ function abrirItem(item) {
   form.reset();
   $("#dlg-titulo").textContent = item ? `Item ${item.item || ""}` : "Novo item";
   for (const campo of ["item", "descricao", "unidade", "quantidade", "disciplina", "origem_quantidade", "fonte", "codigo", "custo_unitario"]) {
-    form.elements[campo].value = item?.[campo] ?? "";
+    form.elements.namedItem(campo).value = item?.[campo] ?? ""; // namedItem: "item" colide com o método elements.item()
   }
   $("#btn-excluir-item").hidden = !item;
   const extra = $("#dlg-extra");

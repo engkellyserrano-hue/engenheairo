@@ -398,7 +398,7 @@ async def importar_itens(projeto_id: int, arquivo: UploadFile = File(...), sessi
         if not desc:
             continue
         if qtd is None:
-            grupo = desc.title()  # linha de título de grupo vira a disciplina dos itens abaixo
+            grupo = desc.capitalize()  # linha de título de grupo vira a disciplina dos itens abaixo
             continue
         ordem += 1
         n += 1
