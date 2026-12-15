@@ -1,0 +1,17 @@
+PLANILHA ORÇAMENTÁRIA - REFORMA DE UNIDADE ESCOLAR (EXEMPLO);;;;;;
+ITEM;FONTE;CÓDIGO;DESCRIÇÃO;UNID;QUANT.;PREÇO UNITÁRIO
+1;;;SERVIÇOS PRELIMINARES;;;
+1.1;EMOP;01.050.0010-A;Placa de obra em chapa galvanizada;m2;6;520,00
+1.2;SINAPI;90090;Locação de obra com gabarito de tábuas corridas;m;120;32,10
+2;;;ALVENARIA E REVESTIMENTOS;;;
+2.1;;;Alvenaria de bloco cerâmico 9x19x19 cm;m2;350;72,50
+2.2;;;Chapisco em alvenaria interna;m2;700;6,10
+2.3;;;Emboço/massa única 2 cm;m2;700;38,70
+2.4;;;Pintura acrílica em paredes 2 demãos;m2;700;30,00
+3;;;PISOS;;;
+3.1;;;Contrapiso argamassa 1:4 esp. 4cm;m2;180;42,30
+3.2;;;Porcelanato 60x60;m2;180;118,90
+4;;;ESQUADRIAS E COBERTURA;;;
+4.1;;;Porta de madeira 80x210 completa;un;8;
+4.2;;;Impermeabilização com manta asfáltica 4mm;m2;90;
+4.3;;;Pintura acrílica em paredes 2 demãos;m2;700;30,00
