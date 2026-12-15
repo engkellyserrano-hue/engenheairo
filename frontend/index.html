@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EngenheAIro — Orçamentos com IA</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside class="lateral">
+    <div class="marca">Engenhe<b>AI</b>ro</div>
+    <nav>
+      <a href="#/projetos" data-nav="projetos">Projetos</a>
+      <a href="#/bases" data-nav="bases">Bases de preço</a>
+    </nav>
+    <div class="status" id="status"></div>
+  </aside>
+
+  <main id="app"></main>
+
+  <div id="toast" class="toast" hidden></div>
+  <div id="carregando" class="carregando" hidden><div class="spinner"></div><span id="carregando-msg">Processando…</span></div>
+
+  <template id="tpl-projetos">
+    <header class="topo"><h1>Projetos</h1></header>
+    <section class="card">
+      <h2>Novo orçamento</h2>
+      <form id="form-projeto" class="grade">
+        <label>Nome da obra<input name="nome" required placeholder="Ex.: Reforma da Escola Municipal X"></label>
+        <label>Órgão<input name="orgao" placeholder="Ex.: Prefeitura de Niterói"></label>
+        <label>UF<input name="uf" value="RJ" maxlength="2"></label>
+        <label>Data-base (AAAA-MM)<input name="data_base" placeholder="2026-10" pattern="\d{4}-\d{2}"></label>
+        <label>Fontes prioritárias (ordem)<input name="fontes" value="SINAPI,EMOP,SCO,SICRO"></label>
+        <label class="check"><input type="checkbox" name="desonerado"> Preços desonerados</label>
+        <div><button class="primario">Criar projeto</button></div>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Projetos existentes</h2>
+      <table class="tabela" id="lista-projetos"></table>
+    </section>
+  </template>
+
+  <template id="tpl-bases">
+    <header class="topo"><h1>Bases de preço e histórico</h1></header>
+    <section class="card">
+      <h2>Importar base de referência</h2>
+      <p class="ajuda">SINAPI, SICRO, EMOP, SCO-Rio, tabelas de prefeituras ou base própria, em XLSX ou CSV. O sistema encontra a linha de cabeçalho e as colunas de código, descrição, unidade e preço. A SINAPI publica um arquivo por regime: importe o desonerado e o não desonerado da mesma data-base com “Mesclar” marcado no segundo.</p>
+      <form id="form-base" class="grade">
+        <label>Arquivo<input type="file" name="arquivo" accept=".xlsx,.xls,.csv" required></label>
+        <label>Fonte<input name="fonte" list="fontes" required placeholder="SINAPI"></label>
+        <label>UF<input name="uf" value="RJ" maxlength="2"></label>
+        <label>Data-base (AAAA-MM)<input name="data_base" placeholder="2026-10"></label>
+        <label>Se houver só uma coluna de preço, ela é
+          <select name="regime"><option value="nao_desonerado">Não desonerada</option><option value="desonerado">Desonerada</option></select>
+        </label>
+        <label class="check"><input type="checkbox" name="mesclar"> Mesclar com a base já importada</label>
+        <div><button class="primario">Importar base</button></div>
+      </form>
+      <datalist id="fontes"><option>SINAPI</option><option>SICRO</option><option>EMOP</option><option>SCO</option><option>PREFEITURA</option><option>PROPRIA</option><option>COTACAO</option></datalist>
+    </section>
+    <section class="card">
+      <h2>Bases carregadas</h2>
+      <table class="tabela" id="lista-bases"></table>
+    </section>
+    <section class="card">
+      <h2>Orçamentos antigos (treino do ML)</h2>
+      <p class="ajuda">Planilhas de propostas e orçamentos anteriores, com descrição, unidade e preço/custo unitário. Servem para estimar itens que não existem nas bases oficiais.</p>
+      <form id="form-hist" class="grade">
+        <label>Arquivo<input type="file" name="arquivo" accept=".xlsx,.xls,.csv" required></label>
+        <label>Obra/origem<input name="origem" placeholder="Ex.: Proposta CEDAE 2025"></label>
+        <label>Data-base<input name="data_base" placeholder="2025-06"></label>
+        <div><button class="primario">Importar histórico</button></div>
+      </form>
+      <p id="hist-total" class="ajuda"></p>
+    </section>
+    <section class="card">
+      <h2>Pesquisar nas bases</h2>
+      <form id="form-busca" class="linha">
+        <input name="q" placeholder="Ex.: alvenaria bloco cerâmico 9x19x19" required>
+        <input name="unidade" placeholder="Und" size="5">
+        <button>Buscar</button>
+      </form>
+      <table class="tabela" id="resultado-busca"></table>
+    </section>
+  </template>
+
+  <template id="tpl-projeto">
+    <header class="topo">
+      <div><a href="#/projetos" class="voltar">← Projetos</a><h1 id="p-nome"></h1><p class="sub" id="p-sub"></p></div>
+      <a class="botao primario" id="p-exportar">Exportar Excel</a>
+    </header>
+    <nav class="abas">
+      <button data-aba="docs" class="ativa">1. Documentos e análise</button>
+      <button data-aba="itens">2. Itens e preços</button>
+      <button data-aba="bdi">3. BDI</button>
+      <button data-aba="resumo">4. Resumo e auditoria</button>
+    </nav>
+
+    <section class="aba" data-aba="docs">
+      <div class="card">
+        <h2>Documentos</h2>
+        <form id="form-doc" class="linha">
+          <input type="file" name="arquivo" accept=".pdf,.xlsx,.xls,.csv" multiple required>
+          <select name="tipo">
+            <option value="edital">Edital</option><option value="termo_referencia">Termo de referência</option>
+            <option value="memorial">Memorial descritivo</option><option value="projeto">Projeto/pranchas</option>
+            <option value="planilha">Planilha orçamentária</option><option value="cronograma">Cronograma</option>
+            <option value="especificacao">Especificação técnica</option><option value="outro">Outro</option>
+          </select>
+          <button>Enviar</button>
+        </form>
+        <table class="tabela" id="lista-docs"></table>
+      </div>
+      <div class="card">
+        <h2>Análise com IA</h2>
+        <p class="ajuda">O Claude lê os documentos como um orçamentista sênior: escopo, premissas, divergências, omissões, riscos, dúvidas para RFI e a lista de serviços com a origem de cada quantidade. Os preços não vêm da IA: vêm das bases e do histórico, na etapa 2.</p>
+        <label class="bloco">Informações adicionais (opcional)<textarea id="contexto" rows="3" placeholder="Ex.: considerar canteiro em área urbana com restrição de horário; BDI máximo do edital 22%…"></textarea></label>
+        <button class="primario" id="btn-analisar">Analisar documentos</button>
+        <span class="ajuda">Substitui os itens não confirmados pela lista da análise.</span>
+        <div id="analise"></div>
+      </div>
+    </section>
+
+    <section class="aba" data-aba="itens" hidden>
+      <div class="card">
+        <div class="acoes">
+          <button class="primario" id="btn-precificar">Precificar itens</button>
+          <form id="form-importar-itens" class="linha inline">
+            <input type="file" name="arquivo" accept=".xlsx,.xls,.csv" required>
+            <button>Importar planilha do edital (sem IA)</button>
+          </form>
+          <button id="btn-novo-item">+ Item manual</button>
+        </div>
+        <p class="ajuda">Ordem de precificação: código informado no edital → composição mais parecida das fontes prioritárias → estimativa por orçamentos antigos. Clique num item para ver os candidatos e confirmar. Itens confirmados não são alterados ao precificar de novo.</p>
+        <div class="rolagem"><table class="tabela itens" id="tabela-itens"></table></div>
+      </div>
+    </section>
+
+    <section class="aba" data-aba="bdi" hidden>
+      <div class="card">
+        <h2>Composição do BDI</h2>
+        <p class="ajuda">Fórmula do Acórdão TCU 2622/2013: BDI = [(1+AC+S+R+G)(1+DF)(1+L)/(1−I)] − 1. Confira a alíquota de ISS do município e as regras do edital.</p>
+        <form id="form-bdi" class="grade"></form>
+        <div id="bdi-resultado"></div>
+      </div>
+    </section>
+
+    <section class="aba" data-aba="resumo" hidden>
+      <div class="kpis" id="kpis"></div>
+      <div class="duas">
+        <div class="card"><h2>Por disciplina</h2><table class="tabela" id="por-disciplina"></table></div>
+        <div class="card"><h2>Curva ABC (classe A)</h2><table class="tabela" id="curva-a"></table></div>
+      </div>
+      <div class="card"><h2>Alertas de auditoria</h2><table class="tabela" id="alertas"></table></div>
+    </section>
+  </template>
+
+  <dialog id="dlg-item">
+    <form method="dialog" id="form-item">
+      <h2 id="dlg-titulo">Item</h2>
+      <div class="grade">
+        <label>Item<input name="item"></label>
+        <label class="largo">Descrição<textarea name="descricao" rows="2" required></textarea></label>
+        <label>Unidade<input name="unidade"></label>
+        <label>Quantidade<input name="quantidade" type="number" step="any"></label>
+        <label>Disciplina<input name="disciplina"></label>
+        <label class="largo">Origem da quantidade / memória<input name="origem_quantidade"></label>
+        <label>Fonte<input name="fonte" list="fontes"></label>
+        <label>Código<input name="codigo"></label>
+        <label>Custo unitário (R$)<input name="custo_unitario" type="number" step="0.01"></label>
+      </div>
+      <div id="dlg-extra"></div>
+      <menu>
+        <button value="excluir" class="perigo" id="btn-excluir-item">Excluir</button>
+        <span class="espaco"></span>
+        <button value="cancelar" formnovalidate>Cancelar</button>
+        <button value="salvar" class="primario">Salvar e confirmar</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
