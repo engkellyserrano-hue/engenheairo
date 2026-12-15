@@ -17,6 +17,16 @@ Sistema web que usa IA e aprendizado de máquina para analisar editais e projeto
 
 O orçamentista revisa tudo: cada item mostra os candidatos encontrados e de onde veio o preço; itens confirmados não são alterados quando se precifica de novo.
 
+## Telas
+
+Capturas com os dados de exemplo fictícios de `data/exemplos/`:
+
+| Itens precificados | Auditoria |
+|---|---|
+| ![Itens e preços](docs/telas/2-itens.png) | ![Resumo e auditoria](docs/telas/4-resumo.png) |
+
+Outras telas em [`docs/telas/`](docs/telas/).
+
 ## Como rodar
 
 Requer Python 3.10+.
